@@ -1,0 +1,96 @@
+name: publicar-lawyer-1.0.0 (temporal)
+on:
+  push:
+    paths: [".github/workflows/publicar-1.0.0.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar del espejo temporal y comprobar SHA-256
+        run: |
+          set -e
+          B=https://lw-espejo-f53e57519e8d.surge.sh
+          mkdir up && cd up
+          for i in $(seq -w 0 24); do curl -fsSL --retry 6 $B/setup.parte$i.bin -o setup.parte$i.bin; done
+          for i in 00 01 02; do curl -fsSL --retry 6 $B/corpus.parte$i.bin -o corpus.parte$i.bin; done
+          cat > partes.sha256 <<'PARTES'
+          c294af8c2edc35dd3161e71eba2eb94d2033f0045881522d27948b5ad0075bed  setup.parte00.bin
+          2c98b588512507ee8f4bfb738a445562791f58ff6b333090a0744d672255fd80  setup.parte01.bin
+          e4f099adcf58972dec9bac168d986d964cd71d57870f7673f4da8d216dce78b3  setup.parte02.bin
+          ee81c48345fbd22f415dd899324d614e13aa2f2c0f63f33655a9421f65883b74  setup.parte03.bin
+          2d9538f41f7bbe5ff541fab04dc4dc204e188d16bf4a2a9a62c1a8982dc919c8  setup.parte04.bin
+          ea6d7e6fa89b9203ef74eea0c29b33e830a31b0094ac4dde52093c18fb483a00  setup.parte05.bin
+          53fe58bc55c40344c36ec25f817265a3ec1bb1a6be741d4056f30843169780d1  setup.parte06.bin
+          13db86b56f616572b42fdf9f32ab1e6e4b615748c9cdd0025ba87635212db167  setup.parte07.bin
+          3fa9f6310a01bd63726219b8d9b8cc00a7c591d2451c0bc888623c2b0cdaf62b  setup.parte08.bin
+          0d8672fc120935a3ebe8bfa5d2a08d94a3b5991279f5144cfd52ec022ef9562c  setup.parte09.bin
+          fd85b14597dbd746a55a37b00a7f7e68edf1a410520f0f8ac62baea4a5fecd2d  setup.parte10.bin
+          3eea4fbec57ca2c3e74c0fde10b4a03e9296cfb48651c9fb182caa52e228ab09  setup.parte11.bin
+          83217a89b9a5eafbe2097e82637b15f33d47844248c35f1d78a341c6b73d026d  setup.parte12.bin
+          4ad654327d1c24bf9d99347c3a9ba957ec7f01974cb1818a10bd7a4b95ee3001  setup.parte13.bin
+          fe571e9cc3b5b37cfc45992e05bd8274c32ec7f9c026eef7f75523253b08e3f3  setup.parte14.bin
+          160026d80cd544c2e587e273447a0ac8cc802f1288664ce05e26de3958afc529  setup.parte15.bin
+          2501ee162424511e81fbfb87ddec39a59647d68198fb5b4f4906bab0ae3f92b5  setup.parte16.bin
+          ccd6565e38554ba18e5ba6515e9cf32e61305681eb4dc5b6ee13901914a38d34  setup.parte17.bin
+          26979b752f9575a17cb060f7720df2c3a76710b427d4e690071b08514dc5f24b  setup.parte18.bin
+          0a448df503028f36a1f592da29742432b861bb2271ff7f8fad4fd400de3951c4  setup.parte19.bin
+          85d82d3c28e640b2b15052041d27ad395dfb54cd428c0a5b3b1fc262ac184de5  setup.parte20.bin
+          999c1752587f23fd81abfea154fcdc9d39a26d292e49b06a527372023a1b7413  setup.parte21.bin
+          53c58894eb783311657a8cc989e3f3344d0c5248ee5303fee7d5075eeef30cd3  setup.parte22.bin
+          9f74720436eda4e28ed1c55fb887b948ce0dcbe19f4d508af4dc7df00e324fff  setup.parte23.bin
+          b834d0e625e8a325e0e80834345e55ecbe98baac9ae41526dc9ce1297df00f57  setup.parte24.bin
+          3c02ad6d24a26ccaaa1a70b37c2ad933bfed856751956994375d23513a745eef  corpus.parte00.bin
+          f30f9791bab5e9f50db937c9b0f618098d6417f3013da972f78a88a981d60139  corpus.parte01.bin
+          95db3f97476b8225c6cf2e2a867d90cdfd20e4d1b3d52771b19f1e5a08ee7dca  corpus.parte02.bin
+          PARTES
+          sha256sum -c partes.sha256
+          cat setup.parte*.bin > Lawyer-ES-Setup-1.0.0-x64.exe
+          cat corpus.parte*.bin > corpus.db.gz
+          rm *.parte*.bin partes.sha256
+          curl -fsSL --retry 6 $B/Lawyer-ES-Setup-1.0.0-x64.exe.blockmap -o Lawyer-ES-Setup-1.0.0-x64.exe.blockmap
+          curl -fsSL --retry 6 $B/latest.yml.txt -o latest.yml
+          curl -fsSL --retry 6 $B/corpus-manifest.json.txt -o corpus-manifest.json
+          cat > SHA256SUMS.txt <<'SUMS'
+          88b527a8b5f825d9e0d0563973ce40e866ebfdde60e829711e98e933f674a6ba  Lawyer-ES-Setup-1.0.0-x64.exe
+          42e8c58ed1fbaf7edd7c414f6c2c62a057f1a1183048c2291bec688166ce6c0b  Lawyer-ES-Setup-1.0.0-x64.exe.blockmap
+          f8bcca84e161eaf26713b9a7b1b02f424c83766529f768e2dbbdb20bd782d3e3  latest.yml
+          SUMS
+          cat > corpus.sha256 <<'SUMS'
+          0afe311050b072ecfc75676cb11eba64e8d48346dd96565fc1c36b76a10eba71  corpus-manifest.json
+          b12d698cffe73aeb2d0141a1b1f7b02e21bd715e73143f964cc3d49d91c44769  corpus.db.gz
+          SUMS
+          sha256sum -c SHA256SUMS.txt
+          sha256sum -c corpus.sha256
+          ls -l
+      - name: Crear las releases corpus y v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd up
+          cat > notas-corpus.md <<'NOTAS'
+          Base de normas de Lawyer ES (SQLite comprimida) del 3/12/2026: 74 normas (BOE 50, EUR-Lex 23, Consejo de Europa 1), 19.243 artículos/fragmentos. Lawyer ES la descarga y comprueba con `corpus-manifest.json` (SHA-256) cuando hace falta reinstalarla.
+          NOTAS
+          cat > notas.md <<'NOTAS'
+          Lawyer ES 1.0.0 · Windows 10 / 11 de 64 bits.
+          
+          Asistente jurídico: consulta con citas verificables (BOE, EUR-Lex, Consejo de Europa), redacción con 15 plantillas (incluidos escritos ante el Juzgado de Vigilancia Penitenciaria), comparador de normas, análisis de PDF/DOCX y biblioteca privada, expedientes, clientes y calculadora de plazos (días hábiles, agosto, festivos nacionales y autonómicos). Interfaz en español, catalán e inglés.
+          
+          - 14 días de prueba; activación con clave `LW-…` sin conexión.
+          - IA local con Ollama (recomendado para datos de clientes) o con tu clave de Groq, OpenAI, Gemini u OpenRouter.
+          - Se actualiza solo; la base de normas se actualiza a diario.
+          - Instalador sin firmar: si SmartScreen avisa, «Más información» → «Ejecutar de todas formas».
+          
+          **Todo borrador debe revisarlo un letrado.**
+          NOTAS
+          sed -i 's/^          //' notas.md notas-corpus.md
+          R="$GITHUB_REPOSITORY"
+          if gh release view corpus -R "$R" >/dev/null 2>&1; then gh release upload corpus corpus.db.gz corpus-manifest.json --clobber -R "$R";
+          else gh release create corpus corpus.db.gz corpus-manifest.json --title "Base de normas (corpus)" --notes-file notas-corpus.md --latest=false --target main -R "$R"; fi
+          sleep 5
+          if gh release view v1.0.0 -R "$R" >/dev/null 2>&1; then gh release upload v1.0.0 Lawyer-ES-Setup-1.0.0-x64.exe Lawyer-ES-Setup-1.0.0-x64.exe.blockmap latest.yml SHA256SUMS.txt --clobber -R "$R";
+          else gh release create v1.0.0 Lawyer-ES-Setup-1.0.0-x64.exe Lawyer-ES-Setup-1.0.0-x64.exe.blockmap latest.yml SHA256SUMS.txt --title "Lawyer ES 1.0.0" --notes-file notas.md --latest --target main -R "$R"; fi
+          gh release list -R "$R"
