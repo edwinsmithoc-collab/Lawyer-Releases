@@ -1,0 +1,18 @@
+name: notas-corpus-temporal
+on:
+  push:
+    paths: [".github/workflows/notas-corpus.yml"]
+permissions:
+  contents: write
+jobs:
+  editar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          cat > n.md <<'N'
+          Base de normas de Lawyer ES (SQLite comprimida, formato 2 desde la 1.0.1) del 3/12/2026: 74 normas (BOE 50, EUR-Lex 23, Consejo de Europa 1), 31.817 fragmentos por artículo y apartado con su ruta jerárquica. Lawyer ES la descarga y comprueba con `corpus-manifest.json` (SHA-256) cuando hace falta reinstalarla; al actualizar desde la 1.0.0 la base se migra sola y se conservan las normas importadas.
+          N
+          gh release edit corpus --notes-file n.md
