@@ -1,0 +1,46 @@
+name: publicar-1.0.2-temporal
+on:
+  push:
+    paths: [".github/workflows/publicar-102.yml"]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      S: https://lw102-7932e56d.surge.sh
+    steps:
+      - name: Descargar y verificar
+        run: |
+          mkdir r && cd r
+          for f in Lawyer-ES-Setup-1.0.2-x64.exe Lawyer-ES-Setup-1.0.2-x64.exe.blockmap latest.yml SHA256SUMS.txt; do
+            curl -fsSL --retry 5 --retry-delay 10 -o "$f" "$S/$f"
+          done
+          cat > esperado.txt <<'H'
+          bd1ba33c0e9f62366967550a03d233c416d822d25d74cc8d5c9de9507715f66d  Lawyer-ES-Setup-1.0.2-x64.exe
+          bfcff5c8bbb16b89cd5c41cade1c11f662fa149b014a52d327e38c48c802884f  Lawyer-ES-Setup-1.0.2-x64.exe.blockmap
+          66cf74258400ac422880eab298bad526faad33e2b832dfe0bcbc10a86f97c8e2  latest.yml
+          H
+          sed -i 's/^ *//' esperado.txt
+          sha256sum -c esperado.txt
+      - name: Crear release v1.0.2
+        run: |
+          cd r
+          cat > notas.md <<'N'
+          ## Lawyer ES 1.0.2 — aviso y descarga de modelos de Ollama
+
+          Actualización automática desde la 1.0.1 (al abrir el programa aparece el aviso; la licencia, los borradores, los expedientes y tus normas se conservan).
+
+          - Si el modelo de IA no está descargado, ya no aparece el error «El modelo respondió 404». Lawyer ES consulta Ollama al arrancar y antes de cada consulta y muestra un aviso con el botón **«Descargar modelo»** (barra de progreso) y la opción de elegir un modelo ya instalado.
+          - Si ya hay otro modelo de chat, lo usa automáticamente y lo dice.
+          - Recomienda `qwen3:4b` cuando el equipo tiene 8 GB de RAM o menos, y `qwen3:8b` si tiene más.
+          - **bge-m3** se puede descargar desde Ajustes o Fuentes. Sin él, la búsqueda sigue funcionando por palabras (BM25).
+          - Si Ollama no está en marcha, el aviso incluye el enlace a https://ollama.com/download/windows.
+
+          Comprobaciones: servidor 23/0, Ollama simulado 14/0, instalación nueva en Wine 29/0, actualización 1.0.1 → 1.0.2 en Wine 31/0, comprobador de claves LIMPIO.
+          N
+          sed -i 's/^          //' notas.md
+          gh release create v1.0.2 Lawyer-ES-Setup-1.0.2-x64.exe Lawyer-ES-Setup-1.0.2-x64.exe.blockmap latest.yml SHA256SUMS.txt --title "Lawyer ES 1.0.2" --notes-file notas.md --latest
+          gh release view v1.0.2 --json tagName,assets -q '.tagName, (.assets[] | "\(.name) \(.size)")'
