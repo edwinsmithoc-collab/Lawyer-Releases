@@ -1,5 +1,6 @@
 name: publicar-1.0.3-temporal
 on:
+  workflow_dispatch:
   push:
     paths: [".github/workflows/publicar-103.yml"]
 permissions:
