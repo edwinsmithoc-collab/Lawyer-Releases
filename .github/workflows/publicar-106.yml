@@ -1,0 +1,49 @@
+name: publicar-1.0.6-temporal
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/publicar-106.yml"]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      S: https://lw106-41a6e052.surge.sh
+    steps:
+      - name: Descargar y verificar
+        run: |
+          mkdir r && cd r
+          for f in Lawyer-ES-Setup-1.0.6-x64.exe Lawyer-ES-Setup-1.0.6-x64.exe.blockmap latest.yml SHA256SUMS.txt; do
+            curl -fsSL --retry 5 --retry-delay 10 -o "$f" "$S/$f"
+          done
+          cat > esperado.txt <<'H'
+          dafc757dab23baa592e54e4ad5218e37d4665a512c1435aa3f064e1a5a845571  Lawyer-ES-Setup-1.0.6-x64.exe
+          bbb6df1862038b1bc63fe9afd4d14aadf0749b51aa7fbee8018a1412cf2c22f5  Lawyer-ES-Setup-1.0.6-x64.exe.blockmap
+          d218e301a19658e6e87af970cc8a0f0fb0b98db74d67e7333220a3e6207576d6  latest.yml
+          H
+          sed -i 's/^ *//' esperado.txt
+          sha256sum -c esperado.txt
+      - name: Crear release v1.0.6
+        run: |
+          cd r
+          cat > notas.md <<'N'
+          ## Lawyer ES 1.0.6 — modelo local ligero para PC sin tarjeta gráfica y guía de Groq
+
+          Actualización automática desde la 1.0.5 (al abrir el programa aparece el aviso; la licencia, los borradores, los expedientes, los documentos y tus normas se conservan).
+
+          **PC sin tarjeta gráfica dedicada.** Lawyer ES detecta si el equipo tiene tarjeta gráfica dedicada. Si no la tiene, recomienda el modelo ligero qwen3:4b-instruct-2507 (2,5 GB), que no razona y responde directamente; con menos de 6 GB de RAM, qwen3:1.7b. En el aviso de Consulta y en Ajustes, el botón «Descargar y usar» lo descarga con barra de progreso y, al terminar, lo deja como modelo local predeterminado.
+
+          **Groq, la opción rápida.** En Ajustes hay una guía en tres pasos (console.groq.com/keys, crear una clave y pegarla en Ajustes), destacada como recomendada en equipos sin GPU. La clave la pega el usuario y se guarda solo en el equipo. Se mantiene la confirmación antes de enviar fragmentos de documentos a la nube.
+
+          Se conservan las correcciones de la 1.0.5: sin razonamiento visible, respuesta en español y todos los adjuntos de la consulta.
+
+          **Medición real** (PC de pruebas sin GPU, art. 47 LOGP, mismas fuentes; primer texto / respuesta completa): qwen3:4b-instruct-2507 11,7 s / 51 s; qwen3:1.7b 6,4 s / 27 s; qwen3:4b con el razonamiento suprimido 13,9 s / 72 s. Los tiempos varían ±30 % entre pasadas.
+
+          Comprobaciones: servidor 23/0, Ollama simulado 36/0, subida de archivos 41/0, vectores 7/0, interfaz 18/0, instalación nueva en Wine 38/0, actualización 1.0.5 → 1.0.6 en Wine 32/0, comprobador de claves LIMPIO.
+          N
+          sed -i 's/^          //' notas.md
+          gh release create v1.0.6 Lawyer-ES-Setup-1.0.6-x64.exe Lawyer-ES-Setup-1.0.6-x64.exe.blockmap latest.yml SHA256SUMS.txt --title "Lawyer ES 1.0.6" --notes-file notas.md --latest
+          gh release view v1.0.6 --json tagName,assets -q '.tagName, (.assets[] | "\(.name) \(.size)")'
