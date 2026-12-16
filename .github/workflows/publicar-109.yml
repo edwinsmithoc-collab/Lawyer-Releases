@@ -1,0 +1,44 @@
+name: publicar-1.0.9-temporal
+on:
+  push:
+    paths: [".github/workflows/publicar-109.yml"]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      S: https://lw109-203b8421.surge.sh
+    steps:
+      - name: Descargar y verificar
+        run: |
+          mkdir r && cd r
+          for f in Lawyer-ES-Setup-1.0.9-x64.exe Lawyer-ES-Setup-1.0.9-x64.exe.blockmap latest.yml SHA256SUMS.txt; do
+            curl -fsSL --retry 5 --retry-delay 10 -o "$f" "$S/$f"
+          done
+          cat > esperado.txt <<'H'
+          f72e71ede10e3e8ab7354565f16a7120272aab7196f1f25063f1379ebc147c76  Lawyer-ES-Setup-1.0.9-x64.exe
+          ae0674a7559ab54d8e2ac2d40eb92472e5922cb602fc37f69639249e4fa696a8  Lawyer-ES-Setup-1.0.9-x64.exe.blockmap
+          ef8a443ead2b1221293f9a24ed420fed87b3379ba3a8ff5d657681b7f1abb905  latest.yml
+          H
+          sed -i 's/^ *//' esperado.txt
+          sha256sum -c esperado.txt
+      - name: Crear release v1.0.9
+        run: |
+          cd r
+          cat > notas.md <<'N'
+          ## Lawyer ES 1.0.9 — importar la clave pública
+
+          Actualización automática desde la 1.0.8 (al abrir el programa aparece el aviso; la licencia, la clave pública importada, la prueba, los borradores, los expedientes, los documentos y tus normas se conservan).
+
+          - **Licencia → «Importar clave pública (cualquier archivo)».** La ventana para elegir el archivo ya no filtra por extensión, así que se puede elegir cualquier archivo, incluido `clave-publica-Lawyer_ES.pem`.
+          - **«O pega aquí la clave pública».** Nueva casilla para pegar el contenido del archivo (o solo la línea `raw-base64:`) y botón «Usar la clave pública pegada».
+          - Se admiten archivos con BOM, finales de línea de Windows y guardados en Unicode (UTF-16) con el Bloc de notas. Si el archivo no es una clave pública, es una clave privada o está incompleto, se explica el motivo.
+
+          Se conservan todas las funciones de la 1.0.8: índice jurídico unificado, citas con enlace oficial, filtro por fuente y modos rápido y preciso.
+          N
+          sed -i 's/^          //' notas.md
+          gh release create v1.0.9 Lawyer-ES-Setup-1.0.9-x64.exe Lawyer-ES-Setup-1.0.9-x64.exe.blockmap latest.yml SHA256SUMS.txt --title "Lawyer ES 1.0.9" --notes-file notas.md --latest
+          gh release view v1.0.9 --json tagName,assets -q '.tagName, (.assets[] | "\(.name) \(.size)")'
